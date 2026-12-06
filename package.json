@@ -2,6 +2,16 @@
   "name": "kubepulse",
   "version": "0.1.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xmasmm/moni-k8s.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xmasmm/moni-k8s/issues"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

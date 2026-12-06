@@ -1,6 +1,10 @@
 # KubePulse
 
+[![CI](https://github.com/xmasmm/moni-k8s/actions/workflows/ci.yml/badge.svg)](https://github.com/xmasmm/moni-k8s/actions/workflows/ci.yml)
+
 Panel de monitorización multi-clúster para Kubernetes con **Hermes**, un copiloto SRE que entiende el estado de tu flota y responde en lenguaje natural.
+
+![Overview de la flota](docs/screenshots/overview.png)
 
 > **Estado actual:** los datos de la flota (clústeres, nodos, pods, workloads, alertas, métricas y costes) son de demostración y viven en `lib/mock.ts`. El descubrimiento de clústeres vía kubeconfig ya está disponible en `/connections`, pero todavía no se consulta el API server para obtener datos reales.
 >
@@ -22,6 +26,12 @@ Panel de monitorización multi-clúster para Kubernetes con **Hermes**, un copil
   - Respuestas con markdown, bloques de código copiables y chips de contexto.
 - **Buscador global** con `⌘K` / `Ctrl+K`.
 - Diseño dark moderno, responsive, con animaciones suaves y estados vacíos cuidados.
+
+## Capturas
+
+| Detalle de clúster | Hermes AI |
+| --- | --- |
+| ![Detalle de clúster](docs/screenshots/cluster-detail.png) | ![Hermes AI](docs/screenshots/hermes.png) |
 
 ## Stack
 
@@ -141,6 +151,8 @@ lib/
   kubeconfig/               # Descubrimiento y parseo de kubeconfig
   hermes/                   # Contexto, motor demo y configuración
   types.ts utils.ts chart.ts
+docs/screenshots/           # Capturas usadas en el README
+.github/workflows/          # CI (typecheck + build)
 ```
 
 ## Atajos

@@ -63,6 +63,17 @@ npm start       # servir el build
 npm run typecheck
 ```
 
+## Desarrollo y CI
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo con Turbopack y recarga en caliente. |
+| `npm run build` | Build de producción (Turbopack). |
+| `npm start` | Sirve el build de producción. |
+| `npm run typecheck` | Comprueba los tipos con `tsc --noEmit`. |
+
+Cada push a `main` y cada pull request ejecutan [`.github/workflows/ci.yml`](.github/workflows/ci.yml): instalación con `npm ci`, `typecheck` y `build` sobre Node 22. **Todavía no hay tests automatizados** (ni unitarios ni E2E); el CI es la red de seguridad actual.
+
 ## Hermes: cómo conectarlo a una IA real
 
 1. Entra en **Hermes → Configurar** (o en el icono de ajustes del panel lateral).
@@ -127,6 +138,18 @@ La implementación vive en `lib/kubeconfig/`: `discover.ts` resuelve rutas y lee
 2. **Conectar esos clústeres al API server** con `@kubernetes/client-node` (u otro backend) manteniendo los tipos de `lib/types.ts` y el mismo enfoque server-side.
 3. **Sustituir el mock** de forma progresiva por datos reales de nodos, pods, workloads, eventos y métricas.
 
+## Despliegue
+
+La app está pensada para un host con acceso al sistema de archivos (Node.js, contenedor o servidor propio), porque `/connections` descubre kubeconfig leyendo rutas del servidor. En plataformas serverless (por ejemplo Vercel) `~/.kube/config` no existe: usa la subida o el pegado de kubeconfig desde `/connections`.
+
+Antes de exponerla públicamente:
+
+- Define `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` en el entorno del servidor y deja vacío el campo de clave del navegador.
+- Añade autenticación y rate limiting a `/api/hermes` y `/api/connections`.
+- Restringe la `baseUrl` de Hermes a una allowlist: hoy acepta cualquier URL y la petición la hace el servidor (riesgo de SSRF).
+
+No hay configuración específica para Vercel ni Docker; `npm run build` + `npm start` es suficiente en cualquier host Node.
+
 ## Estructura
 
 ```text
@@ -154,7 +177,10 @@ lib/
   hermes/                   # Contexto, motor demo y configuración
   types.ts utils.ts chart.ts
 docs/screenshots/           # Capturas usadas en el README
-.github/workflows/          # CI (typecheck + build)
+.github/workflows/ci.yml    # CI: typecheck + build
+.env.example                # Variables de entorno soportadas
+.nvmrc                      # Versión de Node recomendada (22)
+LICENSE                     # MIT
 ```
 
 ## Atajos
@@ -172,6 +198,13 @@ docs/screenshots/           # Capturas usadas en el README
 - El dashboard no ejecuta acciones destructivas. Los botones de reconocimiento de alertas son estado local del navegador.
 - El modo demo responde con reglas sobre el contexto real de la flota simulada; no llama a ninguna API externa.
 - Si un proveedor falla, Hermes muestra el error y ofrece abrir los ajustes en lugar de fallar en silencio.
+
+## Limitaciones conocidas
+
+- **Datos simulados:** Overview, Clústeres, Workloads y Alertas leen de `lib/mock.ts`; solo `/connections` usa información real (metadatos del kubeconfig).
+- **Sin autenticación:** no hay login ni aislamiento por usuario. Si introduces una API key en el navegador, se guarda en `localStorage`.
+- **SSRF potencial en Hermes:** `/api/hermes` hace `fetch` a la `baseUrl` que envía el cliente; en una instancia pública conviene una allowlist.
+- **Sin tests automatizados:** el CI solo ejecuta `typecheck` y `build`.
 
 ## Licencia
 

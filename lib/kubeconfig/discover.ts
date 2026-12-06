@@ -27,7 +27,9 @@ function expandHome(value: string) {
   if (!trimmed) return trimmed;
   if (trimmed === "~") return homeDirectory();
   if (trimmed.startsWith("~/") || trimmed.startsWith("~\\")) {
-    return path.join(homeDirectory(), trimmed.slice(2));
+    // The path points outside the project (user home), so it must not be
+    // traced into the build output.
+    return path.join(/* turbopackIgnore: true */ homeDirectory(), trimmed.slice(2));
   }
   return trimmed;
 }

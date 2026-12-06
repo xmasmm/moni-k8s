@@ -37,7 +37,7 @@ Panel de monitorización multi-clúster para Kubernetes con **Hermes**, un copil
 
 | Capa | Tecnología |
 | --- | --- |
-| Framework | Next.js 15 (App Router) + React 19 |
+| Framework | Next.js 16 (App Router, Turbopack) + React 19 |
 | Lenguaje | TypeScript estricto |
 | Estilos | Tailwind CSS 3.4 |
 | Iconos | lucide-react |
@@ -47,6 +47,8 @@ Panel de monitorización multi-clúster para Kubernetes con **Hermes**, un copil
 Sin dependencias de UI externas ni fuentes remotas: el proyecto compila y funciona offline una vez instalado.
 
 ## Arranque
+
+Requisitos: Node.js 20.9+ (el repo incluye `.nvmrc` con Node 22) y npm.
 
 ```bash
 npm install
@@ -170,3 +172,7 @@ docs/screenshots/           # Capturas usadas en el README
 - El dashboard no ejecuta acciones destructivas. Los botones de reconocimiento de alertas son estado local del navegador.
 - El modo demo responde con reglas sobre el contexto real de la flota simulada; no llama a ninguna API externa.
 - Si un proveedor falla, Hermes muestra el error y ofrece abrir los ajustes en lugar de fallar en silencio.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 xmasmm

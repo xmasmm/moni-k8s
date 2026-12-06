@@ -38,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <footer className="mx-auto flex w-full max-w-[1560px] flex-col items-center justify-between gap-2 border-t border-white/[0.05] px-4 py-4 text-[10px] text-slate-600 sm:flex-row sm:px-6 lg:px-8">
             <span>
-              KubePulse · entorno de demostración con datos simulados
+              KubePulse · demo de flota y clústeres en vivo
             </span>
             <span className="flex items-center gap-3">
               <span className="flex items-center gap-1.5">

@@ -6,15 +6,16 @@ Panel de monitorización multi-clúster para Kubernetes con **Hermes**, un copil
 
 ![Overview de la flota](docs/screenshots/overview.png)
 
-> **Estado actual:** los datos de la flota (clústeres, nodos, pods, workloads, alertas, métricas y costes) son de demostración y viven en `lib/mock.ts`. El descubrimiento de clústeres vía kubeconfig ya está disponible en `/connections`, pero todavía no se consulta el API server para obtener datos reales.
+> **Estado actual:** el **Overview**, **Clústeres**, **Workloads** y **Alertas** siguen usando datos de demostración de `lib/mock.ts`. La página **Conexiones** descubre los contextos reales de tus kubeconfig y ahora puede abrir cada clúster en **modo en vivo** (`/live/[id]`) para consultar nodos, pods, workloads y eventos directamente del API server, siempre desde el servidor.
 >
-> **Próximo paso:** usar `/connections` para descubrir los clústeres reales disponibles y, después, conectar la capa de datos en vivo para sustituir el mock por métricas, nodos, pods y eventos reales.
+> **Próximo paso:** añadir métricas reales (metrics-server/Prometheus), histórico y alertas calculadas sobre los clústeres en vivo para sustituir progresivamente el mock.
 
 ## Funcionalidades
 
 - **Overview de la flota** con KPIs, gráficas interactivas de CPU/memoria, salud por clúster, top workloads, namespaces y actividad reciente.
 - **Clústeres**: tarjetas por entorno, filtros y página de detalle con pestañas de resumen, workloads, nodos, eventos y alertas.
 - **Conexiones**: descubre qué clústeres existen leyendo tus kubeconfig (`KUBECONFIG`, `KUBEPULSE_KUBECONFIG`, `KUBEPULSE_KUBECONFIG_DIR` o subiendo un archivo), sin exponer credenciales al navegador.
+- **Clúster en vivo**: abre un contexto descubierto en `/live/[id]` y consulta nodos, pods, workloads y eventos reales del API server, con refresco manual, caché corta y tolerancia a permisos RBAC parciales.
 - **Workloads globales**: búsqueda, filtros por clúster/estado, ordenación por CPU, memoria o reinicios.
 - **Alertas** con severidad, reconocimiento local y priorización sugerida.
 - **Hermes AI**:
@@ -99,16 +100,16 @@ Copia `.env.example` a `.env.local` si quieres usar las claves del servidor.
 
 ## Datos de demostración
 
-**Todo lo que muestra el dashboard es demo.** Ninguna vista de Overview, Clústeres, Workloads o Alertas consulta todavía un clúster real: los datos viven en `lib/mock.ts` y son deterministas, de modo que servidor y cliente renderizan lo mismo (sin errores de hidratación).
+**El dashboard principal sigue siendo demo.** Ninguna vista de Overview, Clústeres, Workloads o Alertas consulta todavía un clúster real: los datos viven en `lib/mock.ts` y son deterministas, de modo que servidor y cliente renderizan lo mismo (sin errores de hidratación).
 
 - 4 clústeres AKS en distintas regiones, 26 nodos y 913 pods.
 - 32 workloads con estados realistas (CrashLoopBackOff, ImagePullBackOff, Pending...).
 - 12 alertas, eventos, métricas de 24 h y nodos con presión de memoria.
-- La única parte que lee información real es `/connections`, y lo hace solo a nivel de metadatos del kubeconfig.
+- **Excepciones reales:** `/connections` lee los kubeconfig del servidor y `/live/[id]` consulta el API server del contexto seleccionado (nodos, pods, workloads y eventos). No hay todavía métricas históricas ni alertas calculadas sobre datos reales.
 
 ## Descubrir clústeres vía kubeconfig
 
-La página **Conexiones** (`/connections`) lee los kubeconfig disponibles en el servidor y muestra los contextos y clústeres que contienen. **Estado: implementado.** No conecta todavía al API server: es el primer paso para saber qué clústeres hay antes de construir la capa de datos real.
+La página **Conexiones** (`/connections`) lee los kubeconfig disponibles en el servidor y muestra los contextos y clústeres que contienen. **Estado: implementado.** Cada contexto leído desde disco puede abrirse en **modo en vivo** (`/live/[id]`) para consultar su API server.
 
 Orden de búsqueda:
 
@@ -128,24 +129,46 @@ KUBEPULSE_KUBECONFIG=C:\Users\tu-usuario\.kube\config
 KUBEPULSE_KUBECONFIG_DIR=C:\kubeconfigs
 ```
 
-La API está en `GET /api/connections` (escaneo del servidor) y `POST /api/connections` (kubeconfig pegado/subido). Solo devuelve contexto, nombre de clúster, servidor, namespace, usuario y tipo de autenticación. Nunca certificados, tokens, contraseñas ni variables de entorno de plugins `exec`.
+La API está en `GET /api/connections` (escaneo del servidor) y `POST /api/connections` (kubeconfig pegado/subido). Solo devuelve contexto, nombre de clúster, servidor, namespace, usuario y tipo de autenticación; la ruta absoluta del kubeconfig se queda en el servidor. Nunca certificados, tokens, contraseñas ni variables de entorno de plugins `exec`.
 
 La implementación vive en `lib/kubeconfig/`: `discover.ts` resuelve rutas y lee archivos, `parse.ts` normaliza el YAML y `types.ts` define el contrato.
 
+## Modo en vivo
+
+Las tarjetas de `/connections` que provienen de un kubeconfig en disco muestran **Abrir en vivo**. Esa vista (`/live/[id]`) consulta el API server del contexto y muestra:
+
+- **Resumen**: nodos ready, pods, workloads, namespaces, capacidad solicitada (requests) y eventos warning.
+- **Nodos**: estado, roles, versión, capacidad, presión y pods asignados.
+- **Workloads**: Deployments, StatefulSets y DaemonSets con réplicas listas.
+- **Pods**: fase, contenedores ready, reinicios, nodo, requests e imágenes.
+- **Eventos**: timeline de eventos Normal/Warning.
+
+Detalles técnicos:
+
+- Todo se ejecuta en el servidor con `@kubernetes/client-node`; el navegador solo recibe datos normalizados. Nunca se envían certificados, tokens ni la ruta del kubeconfig.
+- El id de clúster se valida contra el descubrimiento del servidor: no se aceptan rutas ni kubeconfigs arbitrarios.
+- Caché de 10 s por clúster y peticiones concurrentes compartidas. `?refresh=1` (botón **Actualizar**) fuerza una lectura nueva.
+- Cada recurso se consulta con timeout de 8 s y de forma independiente. Si falta un permiso RBAC, la vista muestra los datos disponibles y un aviso de **datos parciales**.
+- La API es `GET /api/live/[id]` (y `GET /api/live/[id]?refresh=1`).
+
+Los kubeconfig **subidos o pegados** no se pueden abrir en vivo: solo se procesan en memoria y no tienen una ruta persistente en el servidor. Guárdalos en disco y vuelve a descubrirlos.
+
 ### Próximo paso
 
-1. **Descubrir los clústeres reales** desde `/connections` (ya implementado): leer los kubeconfig y revisar qué contextos existen.
-2. **Conectar esos clústeres al API server** con `@kubernetes/client-node` (u otro backend) manteniendo los tipos de `lib/types.ts` y el mismo enfoque server-side.
-3. **Sustituir el mock** de forma progresiva por datos reales de nodos, pods, workloads, eventos y métricas.
+1. **Métricas reales**: integrar `metrics.k8s.io` (metrics-server) para CPU/memoria de uso y, opcionalmente, Prometheus para histórico.
+2. **Alertas y salud reales**: calcular estados y alertas a partir de los snapshots en vivo en lugar de `lib/mock.ts`.
+3. **Sustituir el mock** de Overview, Clústeres, Workloads y Alertas de forma progresiva.
 
 ## Despliegue
 
-La app está pensada para un host con acceso al sistema de archivos (Node.js, contenedor o servidor propio), porque `/connections` descubre kubeconfig leyendo rutas del servidor. En plataformas serverless (por ejemplo Vercel) `~/.kube/config` no existe: usa la subida o el pegado de kubeconfig desde `/connections`.
+La app está pensada para un host con acceso al sistema de archivos (Node.js, contenedor o servidor propio), porque `/connections` descubre kubeconfig leyendo rutas del servidor. En plataformas serverless (por ejemplo Vercel) `~/.kube/config` no existe y el modo en vivo tampoco puede alcanzar clústeres privados: usa un host con red y sistema de archivos.
+
+`/live/[id]` necesita que el servidor pueda resolver y alcanzar el `server` del kubeconfig (VPN, peering, Private Link o endpoint público). La autenticación la resuelve `@kubernetes/client-node`, incluidos certificados, tokens y plugins `exec` disponibles en el host.
 
 Antes de exponerla públicamente:
 
 - Define `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` en el entorno del servidor y deja vacío el campo de clave del navegador.
-- Añade autenticación y rate limiting a `/api/hermes` y `/api/connections`.
+- Añade autenticación y rate limiting a `/api/hermes`, `/api/connections` y `/api/live/[id]`. Las credenciales del kubeconfig pueden leer recursos del clúster.
 - Restringe la `baseUrl` de Hermes a una allowlist: hoy acepta cualquier URL y la petición la hace el servidor (riesgo de SSRF).
 
 No hay configuración específica para Vercel ni Docker; `npm run build` + `npm start` es suficiente en cualquier host Node.
@@ -157,16 +180,19 @@ app/
   page.tsx                  # Overview de la flota
   clusters/                 # Listado y detalle de clústeres
   connections/              # Descubrimiento de clústeres vía kubeconfig
+  live/[id]/                # Vista en vivo de un contexto real
   workloads/                # Explorador global de workloads
   alerts/                   # Centro de alertas
   hermes/                   # Espacio de trabajo del copiloto
   api/hermes/route.ts       # Proxy de IA + contexto de la flota
   api/connections/route.ts  # Descubrimiento de kubeconfig
+  api/live/[id]/route.ts    # Snapshot del clúster vía API server
 components/
   shell/                    # Sidebar, topbar, command palette
   dashboard/                # Tarjetas del overview
   clusters/                 # Detalle, nodos, alertas, métricas
   connections/              # Vista de conexiones detectadas
+  live/                     # Vista en vivo del clúster
   workloads/                # Tabla y explorador
   alerts/                   # Centro de alertas
   hermes/                   # Panel, chat, ajustes, markdown
@@ -174,6 +200,7 @@ components/
 lib/
   mock.ts                   # Datos simulados deterministas
   kubeconfig/               # Descubrimiento y parseo de kubeconfig
+  k8s/                      # Snapshot en vivo, tipos y cantidades
   hermes/                   # Contexto, motor demo y configuración
   types.ts utils.ts chart.ts
 docs/screenshots/           # Capturas usadas en el README
@@ -201,8 +228,10 @@ LICENSE                     # MIT
 
 ## Limitaciones conocidas
 
-- **Datos simulados:** Overview, Clústeres, Workloads y Alertas leen de `lib/mock.ts`; solo `/connections` usa información real (metadatos del kubeconfig).
-- **Sin autenticación:** no hay login ni aislamiento por usuario. Si introduces una API key en el navegador, se guarda en `localStorage`.
+- **Datos simulados:** Overview, Clústeres, Workloads y Alertas leen de `lib/mock.ts`; `/connections` y `/live/[id]` usan datos reales.
+- **Sin métricas reales:** el modo en vivo muestra capacidad y requests, no uso de CPU/memoria. No hay histórico ni gráficas de 24 h para clústeres reales (haría falta metrics-server o Prometheus).
+- **Kubeconfig subidos:** solo sirven para inspeccionar metadatos; no se pueden abrir en vivo porque no se persisten en el servidor.
+- **Sin autenticación:** no hay login ni aislamiento por usuario. Si introduces una API key en el navegador, se guarda en `localStorage`. Protege `/api/connections` y `/api/live/[id]` antes de exponerlos.
 - **SSRF potencial en Hermes:** `/api/hermes` hace `fetch` a la `baseUrl` que envía el cliente; en una instancia pública conviene una allowlist.
 - **Sin tests automatizados:** el CI solo ejecuta `typecheck` y `build`.
 

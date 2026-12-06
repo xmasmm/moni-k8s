@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { ConnectionsView } from "@/components/connections/connections-view";
-import { discoverFromServer } from "@/lib/kubeconfig/discover";
+import {
+  discoverFromServer,
+  toPublicDiscovery,
+} from "@/lib/kubeconfig/discover";
 
 export const metadata: Metadata = {
   title: "Conexiones",
@@ -11,6 +14,6 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ConnectionsPage() {
-  const initial = await discoverFromServer();
+  const initial = toPublicDiscovery(await discoverFromServer());
   return <ConnectionsView initial={initial} />;
 }

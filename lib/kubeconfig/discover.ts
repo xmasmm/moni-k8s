@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { parseKubeconfig } from "./parse";
@@ -5,6 +6,8 @@ import type {
   DiscoveredCluster,
   DiscoveryResult,
   KubeconfigSource,
+  PublicDiscoveredCluster,
+  PublicDiscoveryResult,
 } from "./types";
 
 const MAX_KUBECONFIG_BYTES = 2 * 1024 * 1024;
@@ -219,4 +222,43 @@ export function discoverFromContent(
       uploaded: true,
     };
   }
+}
+
+/**
+ * Removes server-only fields from a discovery result before it reaches the
+ * browser. Absolute kubeconfig paths never cross this boundary.
+ */
+export function toPublicDiscovery(
+  result: DiscoveryResult,
+): PublicDiscoveryResult {
+  const pathToName = new Map(
+    result.sources.map((source) => [source.path, source.name]),
+  );
+
+  const hidePaths = (value: string) => {
+    let message = value;
+    for (const [sourcePath, name] of pathToName) {
+      if (sourcePath && sourcePath !== name) {
+        message = message.split(sourcePath).join(name);
+      }
+    }
+    return message;
+  };
+
+  return {
+    ...result,
+    sources: result.sources.map(({ path: sourcePath, ...source }) => ({
+      ...source,
+      error: source.error ? hidePaths(source.error) : source.error,
+      id: createHash("sha1").update(sourcePath).digest("hex").slice(0, 12),
+    })),
+    clusters: result.clusters.map((cluster): PublicDiscoveredCluster => {
+      const { sourcePath, ...rest } = cluster;
+      return {
+        ...rest,
+        canOpenLive: Boolean(sourcePath && cluster.hasContext),
+      };
+    }),
+    errors: result.errors.map(hidePaths),
+  };
 }

@@ -7,6 +7,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   Boxes,
@@ -18,6 +19,7 @@ import {
   FolderSearch,
   Lock,
   Plug,
+  Radio,
   RefreshCw,
   Search,
   Server,
@@ -28,11 +30,11 @@ import {
   X,
 } from "lucide-react";
 import type {
-  DiscoveredCluster,
-  DiscoveryResult,
   KubeconfigAuthType,
   KubeconfigEnvironment,
   KubeconfigProvider,
+  PublicDiscoveredCluster,
+  PublicDiscoveryResult,
 } from "@/lib/kubeconfig/types";
 import { cn } from "@/lib/utils";
 
@@ -87,9 +89,9 @@ function normalize(value: string) {
 }
 
 function mergeDiscovery(
-  previous: DiscoveryResult,
-  next: DiscoveryResult,
-): DiscoveryResult {
+  previous: PublicDiscoveryResult,
+  next: PublicDiscoveryResult,
+): PublicDiscoveryResult {
   const clusters = [
     ...next.clusters,
     ...previous.clusters.filter(
@@ -99,7 +101,7 @@ function mergeDiscovery(
   const sources = [
     ...next.sources,
     ...previous.sources.filter(
-      (source) => !next.sources.some((item) => item.path === source.path),
+      (source) => !next.sources.some((item) => item.id === source.id),
     ),
   ];
 
@@ -112,7 +114,11 @@ function mergeDiscovery(
   };
 }
 
-export function ConnectionsView({ initial }: { initial: DiscoveryResult }) {
+export function ConnectionsView({
+  initial,
+}: {
+  initial: PublicDiscoveryResult;
+}) {
   const [data, setData] = useState(initial);
   const [query, setQuery] = useState("");
   const [provider, setProvider] = useState<"Todos" | KubeconfigProvider>("Todos");
@@ -200,7 +206,7 @@ export function ConnectionsView({ initial }: { initial: DiscoveryResult }) {
     try {
       const response = await fetch("/api/connections", { cache: "no-store" });
       if (!response.ok) throw new Error("No se pudieron leer los kubeconfig.");
-      setData((await response.json()) as DiscoveryResult);
+      setData((await response.json()) as PublicDiscoveryResult);
     } catch (error) {
       setUploadMessage({
         tone: "error",
@@ -214,7 +220,7 @@ export function ConnectionsView({ initial }: { initial: DiscoveryResult }) {
     }
   }
 
-  async function copyContext(cluster: DiscoveredCluster) {
+  async function copyContext(cluster: PublicDiscoveredCluster) {
     try {
       await navigator.clipboard.writeText(
         `kubectl config use-context ${cluster.contextName}`,
@@ -259,7 +265,7 @@ export function ConnectionsView({ initial }: { initial: DiscoveryResult }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: uploadText, filename: uploadName }),
       });
-      const result = (await response.json()) as DiscoveryResult & {
+      const result = (await response.json()) as PublicDiscoveryResult & {
         error?: string;
       };
 
@@ -503,19 +509,30 @@ export function ConnectionsView({ initial }: { initial: DiscoveryResult }) {
                     <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/[0.05] pt-2.5">
                       <span
                         className="truncate text-[9px] text-slate-600"
-                        title={cluster.sourcePath ?? cluster.source}
+                        title={cluster.source}
                       >
                         {cluster.source}
                       </span>
-                      {cluster.insecureSkipTlsVerify && (
-                        <span
-                          className="flex shrink-0 items-center gap-1 text-[9px] text-amber"
-                          title="insecure-skip-tls-verify: true"
-                        >
-                          <AlertTriangle className="h-2.5 w-2.5" />
-                          TLS sin verificar
-                        </span>
-                      )}
+                      <div className="flex shrink-0 items-center gap-2">
+                        {cluster.insecureSkipTlsVerify && (
+                          <span
+                            className="flex shrink-0 items-center gap-1 text-[9px] text-amber"
+                            title="insecure-skip-tls-verify: true"
+                          >
+                            <AlertTriangle className="h-2.5 w-2.5" />
+                            TLS sin verificar
+                          </span>
+                        )}
+                        {cluster.canOpenLive && (
+                          <Link
+                            href={`/live/${cluster.id}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-brand/20 bg-brand/[0.06] px-2 py-1 text-[9.5px] font-medium text-brand transition hover:border-brand/40 hover:bg-brand/[0.12]"
+                          >
+                            <Radio className="h-2.5 w-2.5" />
+                            Abrir en vivo
+                          </Link>
+                        )}
+                      </div>
                     </div>
                   </article>
                 );
@@ -675,7 +692,7 @@ export function ConnectionsView({ initial }: { initial: DiscoveryResult }) {
                 </p>
               )}
               {data.sources.map((source) => (
-                <div key={`${source.path}-${source.name}`} className="panel-soft p-2.5">
+                <div key={`${source.id}-${source.name}`} className="panel-soft p-2.5">
                   <div className="flex items-start gap-2">
                     {source.ok ? (
                       <CheckCircle2 className="mt-px h-3 w-3 shrink-0 text-mint" />
@@ -686,11 +703,8 @@ export function ConnectionsView({ initial }: { initial: DiscoveryResult }) {
                       <p className="truncate font-mono text-[10px] text-slate-300">
                         {source.name}
                       </p>
-                      <p
-                        className="truncate text-[9px] text-slate-600"
-                        title={source.path}
-                      >
-                        {source.path}
+                      <p className="truncate text-[9px] text-slate-600">
+                        leído en el servidor
                       </p>
                       <p
                         className={cn(

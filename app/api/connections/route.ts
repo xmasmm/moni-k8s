@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   discoverFromContent,
   discoverFromServer,
+  toPublicDiscovery,
 } from "@/lib/kubeconfig/discover";
 
 export const runtime = "nodejs";
@@ -12,7 +13,9 @@ const NO_STORE = { "Cache-Control": "no-store" };
 export async function GET() {
   try {
     const result = await discoverFromServer();
-    return NextResponse.json(result, { headers: NO_STORE });
+    return NextResponse.json(toPublicDiscovery(result), {
+      headers: NO_STORE,
+    });
   } catch (error) {
     return NextResponse.json(
       {
@@ -67,7 +70,7 @@ export async function POST(request: Request) {
 
   const result = discoverFromContent(content, filename);
   const ok = result.sources.some((source) => source.ok);
-  return NextResponse.json(result, {
+  return NextResponse.json(toPublicDiscovery(result), {
     status: ok ? 200 : 400,
     headers: NO_STORE,
   });

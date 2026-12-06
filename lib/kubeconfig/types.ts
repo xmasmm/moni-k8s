@@ -24,6 +24,8 @@ export interface DiscoveredCluster {
   server: string;
   namespace: string;
   user: string;
+  /** False for clusters declared in `clusters:` without a usable context. */
+  hasContext: boolean;
   authType: KubeconfigAuthType;
   /** Safe hint only — never certificates, tokens or env values. */
   authDetail?: string;
@@ -54,3 +56,27 @@ export interface DiscoveryResult {
   /** True when the result comes from an uploaded/pasted kubeconfig. */
   uploaded?: boolean;
 }
+
+export type PublicKubeconfigSource = Omit<KubeconfigSource, "path"> & {
+  /** Opaque, stable id derived from the server-side path. */
+  id: string;
+};
+
+/**
+ * Shape sent to the browser. It keeps the kubeconfig path on the server and
+ * only exposes whether the cluster can be opened in live mode.
+ */
+export type PublicDiscoveredCluster = Omit<
+  DiscoveredCluster,
+  "sourcePath"
+> & {
+  canOpenLive: boolean;
+};
+
+export type PublicDiscoveryResult = Omit<
+  DiscoveryResult,
+  "clusters" | "sources"
+> & {
+  clusters: PublicDiscoveredCluster[];
+  sources: PublicKubeconfigSource[];
+};

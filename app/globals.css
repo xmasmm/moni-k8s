@@ -1,0 +1,209 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --brand: 94 235 255;
+  --violet: 167 139 250;
+}
+
+* {
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply min-h-screen bg-bg font-sans text-ink antialiased;
+  background-image:
+    radial-gradient(1100px 620px at 12% -10%, rgba(56, 189, 248, 0.11), transparent 60%),
+    radial-gradient(900px 540px at 92% -6%, rgba(139, 92, 246, 0.12), transparent 62%),
+    radial-gradient(900px 700px at 50% 110%, rgba(16, 185, 129, 0.05), transparent 60%);
+  background-attachment: fixed;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 90% 65% at 50% 0%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 65% at 50% 0%, #000 30%, transparent 100%);
+}
+
+::selection {
+  background: rgba(94, 235, 255, 0.25);
+  color: #fff;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+:focus-visible {
+  outline: 2px solid rgba(94, 235, 255, 0.55);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .panel {
+    @apply relative rounded-2xl border border-white/[0.07] backdrop-blur-xl;
+    background: linear-gradient(180deg, rgba(16, 24, 39, 0.82), rgba(8, 13, 23, 0.9));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.045),
+      0 24px 60px -36px rgba(0, 0, 0, 0.95);
+  }
+
+  .panel-soft {
+    @apply rounded-xl border border-white/[0.06] bg-white/[0.025];
+  }
+
+  .panel-hover {
+    @apply transition-all duration-300;
+  }
+
+  .panel-hover:hover {
+    border-color: rgba(255, 255, 255, 0.14);
+    background: linear-gradient(180deg, rgba(19, 29, 46, 0.9), rgba(9, 15, 26, 0.94));
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 30px 70px -38px rgba(0, 0, 0, 1);
+  }
+
+  .label {
+    @apply text-[10.5px] font-semibold uppercase tracking-[0.18em] text-slate-500;
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-2 text-sm font-medium text-slate-200 transition duration-200 hover:border-white/[0.15] hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-sm {
+    @apply rounded-lg px-2.5 py-1.5 text-xs;
+  }
+
+  .btn-primary {
+    @apply border-brand/25 bg-brand/[0.09] text-brand hover:border-brand/40 hover:bg-brand/[0.14];
+  }
+
+  .btn-ghost {
+    @apply border-transparent bg-transparent text-muted hover:border-white/[0.08] hover:bg-white/[0.05] hover:text-ink;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium leading-none;
+  }
+
+  .kbd {
+    @apply inline-flex h-5 min-w-[20px] items-center justify-center rounded border border-white/10 bg-white/[0.06] px-1.5 font-mono text-[10px] font-medium text-slate-400;
+  }
+
+  .gradient-text {
+    background: linear-gradient(100deg, #d9fbff 0%, #5eebff 38%, #a78bfa 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hairline {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+  }
+
+  .glow-ring {
+    box-shadow:
+      0 0 0 1px rgba(94, 235, 255, 0.18),
+      0 0 28px -6px rgba(94, 235, 255, 0.35),
+      inset 0 0 18px -8px rgba(167, 139, 250, 0.45);
+  }
+
+  .shimmer {
+    background: linear-gradient(
+      100deg,
+      rgba(255, 255, 255, 0.03) 25%,
+      rgba(255, 255, 255, 0.08) 45%,
+      rgba(255, 255, 255, 0.03) 65%
+    );
+    background-size: 200% 100%;
+    @apply animate-shimmer;
+  }
+
+  .grid-fade {
+    mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
+  }
+
+  .table-base {
+    @apply w-full border-collapse text-left text-sm;
+  }
+
+  .table-base thead th {
+    @apply whitespace-nowrap border-b border-white/[0.06] px-4 py-3 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-slate-500;
+  }
+
+  .table-base tbody td {
+    @apply border-b border-white/[0.04] px-4 py-3 align-middle;
+  }
+
+  .table-base tbody tr {
+    @apply transition-colors duration-150 hover:bg-white/[0.025];
+  }
+
+  .table-base tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .hermes-orb {
+    background:
+      radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95), transparent 12%),
+      conic-gradient(from 210deg, #5eebff, #8b5cf6, #f0abfc, #5eebff);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.18) inset,
+      0 0 26px -4px rgba(94, 235, 255, 0.55),
+      0 0 44px -10px rgba(167, 139, 250, 0.5);
+  }
+
+  .scroll-fade-top {
+    mask-image: linear-gradient(to bottom, transparent, #000 16px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
